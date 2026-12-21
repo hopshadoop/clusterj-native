@@ -11,14 +11,18 @@ built on.
     packaging    pom   (no main jar; only the classified jars below)
 
     classifier      platform         file in the jar
-    -------------   --------------   -------------------
-    linux-x86_64    Linux x86_64     libndbclient.so
-    linux-aarch64   Linux aarch64    libndbclient.so
-    macos-aarch64   macOS arm64      libndbclient.dylib
+    -------------   --------------   -------------------------------------------
+    linux-x86_64    Linux x86_64     libndbclient.so    / librondbclient.so
+    linux-aarch64   Linux aarch64    libndbclient.so    / librondbclient.so
+    macos-aarch64   macOS arm64      libndbclient.dylib / librondbclient.dylib
+
+The file keeps the name RonDB built it with: libndbclient up to RonDB 26.02, librondbclient
+from RonDB 26.10.2. The artifact is called libndbclient-multiarch in both cases.
 
 Consumers depend on `com.mysql.ndb:libndbclient-multiarch:<version>` with the classifier
 selected by an OS/arch-activated Maven profile, and unpack the jar onto the Java library
-path. ClusterJ then loads it with System.loadLibrary("ndbclient").
+path. The ClusterJ jar of the same RonDB version then loads it, with
+System.loadLibrary("ndbclient") or, from 26.10.2, System.loadLibrary("rondbclient").
 
 Branches
 --------
@@ -56,7 +60,8 @@ under natives/ or target/ is tracked.
 
 Manual macOS deployment
 -----------------------
-1. Build RonDB on the Mac and locate the resulting libndbclient.dylib.
+1. Build RonDB on the Mac and locate the resulting libndbclient.dylib (librondbclient.dylib
+   from RonDB 26.10.2).
 2. Make sure ~/.m2/settings.xml has a server entry for the Nexus repository:
 
         <settings>

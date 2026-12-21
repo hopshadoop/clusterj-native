@@ -4,7 +4,8 @@
 #
 # Usage: deploy-native.sh <version> <classifier> <lib-file> [extra mvn args...]
 #   classifier: linux-x86_64 | linux-aarch64 | macos-aarch64
-#   lib-file:   the libndbclient shared library built for that platform
+#   lib-file:   the libndbclient (librondbclient from RonDB 26.10.2) shared library built
+#               for that platform; the jar carries it under that name
 #   extra args: passed to every mvn invocation, e.g. -DJenkinsHops.RepoID=HopsEE
 #               -DJenkinsHops.User=... -DJenkinsHops.Password=... (see README)
 #
@@ -73,8 +74,18 @@ rm -rf natives target
 mkdir -p "natives/$CLASSIFIER"
 # RonDB ships the library as e.g. libndbclient.so.6.1.0 plus a libndbclient.so symlink to
 # it. Consumers load the library by its plain name, so the jar must contain a regular file
-# called libndbclient.<ext> with no version in the name: dereference whatever we were given.
-STAGED_LIB="natives/$CLASSIFIER/libndbclient.$LIB_EXT"
+# with no version in the name: dereference whatever we were given.
+#
+# The plain name is the one the file came with, since it differs per RonDB line and the
+# ClusterJ jar of a release loads only its own: libndbclient up to 26.02, librondbclient
+# from 26.10.2.
+LIB_NAME=$(basename "$LIB_FILE")
+LIB_NAME=${LIB_NAME%%.*}
+case "$LIB_NAME" in
+  libndbclient|librondbclient) ;;
+  *) echo "Error: expected a libndbclient or librondbclient library, got: $LIB_FILE" >&2; exit 1 ;;
+esac
+STAGED_LIB="natives/$CLASSIFIER/$LIB_NAME.$LIB_EXT"
 cp -L "$LIB_FILE" "$STAGED_LIB"
 if [ -L "$STAGED_LIB" ] || [ ! -s "$STAGED_LIB" ]; then
   echo "Error: staged library is not a regular non-empty file: $STAGED_LIB" >&2
